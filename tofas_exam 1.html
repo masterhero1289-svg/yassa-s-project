@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اختبار TOFAS | د. أحمد حامد</title>
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* Custom Fonts */
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Fira+Code:wght@400;500&display=swap');
+
+        :root {
+            --primary-blue: #0056b3;
+            --code-bg: #f4f4f4;
+            --flag-orange: #ff9800;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #FFFFFF;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .font-mono {
+            font-family: 'Fira Code', 'Courier New', monospace;
+            direction: ltr;
+        }
+
+        .nav-scroll::-webkit-scrollbar {
+            height: 6px;
+        }
+        .nav-scroll::-webkit-scrollbar-thumb {
+            background-color: #ccc;
+            border-radius: 4px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        
+        /* تأثير النبض للزر */
+        @keyframes pulse-btn {
+            0% { box-shadow: 0 0 0 0 rgba(0, 86, 179, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(0, 86, 179, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 86, 179, 0); }
+        }
+        .btn-pulse {
+            animation: pulse-btn 2s infinite;
+        }
+    </style>
+</head>
+<body class="bg-white text-gray-800 h-screen flex flex-col overflow-hidden">
+    <div id="root" class="h-full flex flex-col"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        const questionsData = [
+            {
+                id: 1,
+                code: `let x = 10;\nlet y = "20";\nconsole.log(x + y);`,
+                question: "ما هي النتيجة التي ستظهر في وحدة التحكم (Console)؟",
+                options: ["30", "1020", "Error", "\"10 + 20\""],
+                correctIndex: 1,
+                rationale: "عند جمع رقم مع نص، يقوم JavaScript بتحويل الرقم إلى نص ودمجهما (Concatenation)."
+            },
+            {
+                id: 2,
+                code: `let fruits = ["Apple", "Banana", "Cherry"];\nconsole.log(fruits[1]);`,
+                question: "ماذا سيطبع هذا الكود؟",
+                options: ["Apple", "Banana", "Cherry", "undefined"],
+                correctIndex: 1,
+                rationale: "المصفوفات في البرمجة تبدأ الفهرسة (Indexing) من 0. فالأول هو 0 والثاني هو 1."
+            },
+            {
+                id: 3,
+                code: `for (let i = 0; i < 3; i++) {\n    console.log("Hello");\n}`,
+                question: "كم مرة ستتم طباعة كلمة \"Hello\"؟",
+                options: ["مرتان", "3 مرات", "4 مرات", "لن تطبع شيئاً"],
+                correctIndex: 1,
+                rationale: "العداد يبدأ من 0، 1، 2 (يتوقف عندما يصل لـ 3). إجمالي 3 دورات."
+            },
+            {
+                id: 4,
+                code: `let score = 50;\nif (score > 60 || score == 50) {\n    console.log("Pass");\n} else {\n    console.log("Fail");\n}`,
+                question: "ما هي المخرجات؟",
+                options: ["Pass", "Fail", "Error", "لا شيء"],
+                correctIndex: 0,
+                rationale: "المعامل || (OR) يتطلب تحقق شرط واحد فقط. الشرط الثاني (score == 50) صحيح."
+            },
+            {
+                id: 5,
+                code: `let a = 5;\nif (a = 10) {\n    console.log(a);\n}`,
+                question: "انتبه جيداً.. ماذا سيطبع الكود؟",
+                options: ["5", "10", "false", "لن يطبع شيئاً"],
+                correctIndex: 1,
+                rationale: "في الشرط، تم استخدام = (تخصيص) وليس == (مقارنة). أصبحت قيمة a تساوي 10، وهي قيمة Truthy."
+            },
+            {
+                id: 6,
+                code: `let numbers = [10, 20, 30];\nnumbers[0] = 50;\nconsole.log(numbers[0] + numbers[1]);`,
+                question: "ما ناتج العملية الحسابية؟",
+                options: ["30", "70", "40", "Error"],
+                correctIndex: 1,
+                rationale: "تم تغيير العنصر الأول (index 0) إلى 50. العملية أصبحت 50 + 20 = 70."
+            },
+            {
+                id: 7,
+                code: `let num = "100";\nlet result = Number(num) + 50;\nconsole.log(result);`,
+                question: "ما الناتج؟",
+                options: ["10050", "150", "NaN", "\"10050\""],
+                correctIndex: 1,
+                rationale: "الدالة Number() حولت النص \"100\" إلى رقم، لذا الجمع أصبح رياضياً."
+            },
+            {
+                id: 8,
+                code: `let x = 80;\nif (x > 90) {\n    console.log("A");\n} else if (x > 70) {\n    console.log("B");\n} else if (x > 60) {\n    console.log("C");\n}`,
+                question: "ماذا سيظهر في الـ Console؟",
+                options: ["A", "B", "B و C", "C"],
+                correctIndex: 1,
+                rationale: "البرنامج يتوقف عند أول شرط صحيح (x > 70) ويتجاهل الباقي."
+            },
+            {
+                id: 9,
+                code: `let sum = 0;\nfor (let i = 1; i <= 3; i++) {\n   sum = sum + i;\n}\nconsole.log(sum);`,
+                question: "ما قيمة المتغير sum النهائية؟",
+                options: ["3", "6", "5", "0"],
+                correctIndex: 1,
+                rationale: "الدورة 1: sum=1. الدورة 2: sum=1+2=3. الدورة 3: sum=3+3=6."
+            },
+            {
+                id: 10,
+                code: `let val = "5";\nif (val === 5) {\n    console.log("Equal");\n} else {\n    console.log("Not Equal");\n}`,
+                question: "ماذا سيطبع الكود؟",
+                options: ["Equal", "Not Equal", "Error", "5"],
+                correctIndex: 1,
+                rationale: "المعامل === يقارن القيمة والنوع. النص \"5\" لا يساوي الرقم 5."
+            }
+        ];
+
+        function App() {
+            // New State for Game Flow
+            const [hasStarted, setHasStarted] = useState(false);
+            
+            const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+            const [answers, setAnswers] = useState({});
+            const [flagged, setFlagged] = useState({});
+            const [timeLeft, setTimeLeft] = useState(40 * 60);
+            const [isFinished, setIsFinished] = useState(false);
+
+            // Timer Logic - Starts only if hasStarted is true
+            useEffect(() => {
+                if (!hasStarted || isFinished) return;
+                
+                const timer = setInterval(() => {
+                    setTimeLeft(prev => {
+                        if (prev <= 1) {
+                            clearInterval(timer);
+                            finishExam();
+                            return 0;
+                        }
+                        return prev - 1;
+                    });
+                }, 1000);
+                return () => clearInterval(timer);
+            }, [hasStarted, isFinished]);
+
+            const formatTime = (seconds) => {
+                const m = Math.floor(seconds / 60);
+                const s = seconds % 60;
+                return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+            };
+
+            const handleAnswerSelect = (optionIndex) => {
+                if (isFinished) return;
+                setAnswers(prev => ({...prev, [currentQuestionIndex]: optionIndex}));
+            };
+
+            const toggleFlag = () => {
+                if (isFinished) return;
+                setFlagged(prev => ({
+                    ...prev, 
+                    [currentQuestionIndex]: !prev[currentQuestionIndex]
+                }));
+            };
+
+            const finishExam = () => {
+                setIsFinished(true);
+            };
+
+            const scoreData = useMemo(() => {
+                let score = 0;
+                questionsData.forEach((q, idx) => {
+                    if (answers[idx] === q.correctIndex) score++;
+                });
+                const percentage = (score / questionsData.length) * 100;
+                return { score, percentage };
+            }, [answers]);
+
+            // --- 1. WELCOME SCREEN (New) ---
+            if (!hasStarted) {
+                return (
+                    <div className="flex flex-col items-center justify-center h-screen bg-gray-50 relative animate-fade-in p-6">
+                        {/* Instructor Name - Right Side */}
+                        <div className="absolute top-8 right-8 md:top-12 md:right-16 text-right border-r-4 border-[#0056b3] pr-4">
+                            <p className="text-gray-500 text-sm font-semibold mb-1">إعداد وإشراف</p>
+                            <h2 className="text-3xl md:text-4xl font-black text-gray-800">د. أحمد حامد</h2>
+                        </div>
+
+                        {/* Center Content */}
+                        <div className="text-center max-w-lg w-full">
+                            <div className="mb-12">
+                                <div className="inline-block p-4 rounded-full bg-blue-50 mb-6 border border-blue-100">
+                                    <i className="fa-solid fa-laptop-code text-5xl text-[#0056b3]"></i>
+                                </div>
+                                <h1 className="text-5xl md:text-6xl font-black text-[#0056b3] mb-4 tracking-tight">
+                                    اختبار TOFAS
+                                </h1>
+                                <p className="text-xl text-gray-600 font-medium">
+                                    المستوى الثالث - أساسيات البرمجة (JavaScript)
+                                </p>
+                            </div>
+
+                            <div className="space-y-6">
+                                <div className="flex justify-center gap-8 text-gray-600 mb-8">
+                                    <div className="flex flex-col items-center">
+                                        <span className="font-bold text-lg text-gray-800">10</span>
+                                        <span className="text-sm">أسئلة</span>
+                                    </div>
+                                    <div className="w-px bg-gray-300"></div>
+                                    <div className="flex flex-col items-center">
+                                        <span className="font-bold text-lg text-gray-800">40</span>
+                                        <span className="text-sm">دقيقة</span>
+                                    </div>
+                                </div>
+
+                                <button 
+                                    onClick={() => setHasStarted(true)}
+                                    className="btn-pulse bg-[#0056b3] text-white text-2xl font-bold py-4 px-16 rounded-full hover:bg-blue-700 transition transform hover:scale-105 shadow-xl w-full md:w-auto"
+                                >
+                                    ابــدأ الآن
+                                </button>
+                                <p className="text-gray-400 text-sm mt-4">
+                                    بالضغط على "ابدأ"، سيبدأ العداد التنازلي مباشرة.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            // --- 2. RESULT SCREEN ---
+            if (isFinished) {
+                let message = "";
+                let colorClass = "";
+                if (scoreData.percentage >= 80) {
+                    message = "مستوى متميز! أنت جاهز لشهادة الإتقان من اليابان.";
+                    colorClass = "text-green-600";
+                } else if (scoreData.percentage >= 60) {
+                    message = "جيد! لقد اجتزت الاختبار (مستوى الشهادة الأساسية).";
+                    colorClass = "text-blue-600";
+                } else {
+                    message = "حاول مرة أخرى! ركز على فهم أنواع البيانات (Strings vs Numbers).";
+                    colorClass = "text-red-600";
+                }
+
+                return (
+                    <div className="flex flex-col items-center justify-center h-full bg-gray-50 p-6 animate-fade-in">
+                        <div className="bg-white p-8 rounded-lg shadow-xl text-center max-w-2xl w-full border-t-8 border-[#0056b3]">
+                            <h1 className="text-4xl font-bold mb-4 text-[#0056b3]">نتيجة الاختبار</h1>
+                            <div className="text-6xl font-bold mb-6 text-gray-800">
+                                {scoreData.score} / {questionsData.length}
+                            </div>
+                            <div className="w-full bg-gray-200 rounded-full h-4 mb-6">
+                                <div 
+                                    className="bg-[#0056b3] h-4 rounded-full transition-all duration-1000" 
+                                    style={{width: `${scoreData.percentage}%`}}
+                                ></div>
+                            </div>
+                            <p className={`text-xl font-semibold mb-8 ${colorClass}`}>
+                                {message}
+                            </p>
+                            
+                            <div className="text-right border-t pt-6 max-h-60 overflow-y-auto">
+                                <h3 className="font-bold text-gray-700 mb-4">مراجعة الإجابات:</h3>
+                                {questionsData.map((q, idx) => (
+                                    <div key={idx} className="mb-4 p-3 bg-gray-50 rounded border">
+                                        <div className="font-bold text-sm text-gray-500 mb-1">سؤال {idx + 1}</div>
+                                        <div className="text-sm font-mono bg-gray-200 p-1 rounded inline-block mb-1" dir="ltr">{q.code.split('\n')[0]}...</div>
+                                        <div className="flex items-center gap-2 mt-1">
+                                            <span className={answers[idx] === q.correctIndex ? "text-green-600 font-bold" : "text-red-600 font-bold"}>
+                                                {answers[idx] === q.correctIndex ? "إجابة صحيحة" : "إجابة خاطئة"}
+                                            </span>
+                                            {answers[idx] !== q.correctIndex && (
+                                                <span className="text-gray-500 text-sm">
+                                                    (الصحيح: {q.options[q.correctIndex]})
+                                                </span>
+                                            )}
+                                        </div>
+                                        <p className="text-xs text-gray-600 mt-1">{q.rationale}</p>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <button 
+                                onClick={() => window.location.reload()}
+                                className="mt-6 px-8 py-3 bg-[#0056b3] text-white rounded hover:bg-blue-700 transition font-bold"
+                            >
+                                العودة للصفحة الرئيسية
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            const currentQuestion = questionsData[currentQuestionIndex];
+
+            // --- 3. EXAM INTERFACE ---
+            return (
+                <div className="flex flex-col h-full relative animate-fade-in">
+                    <header className="flex justify-between items-center p-4 shadow-sm border-b bg-white z-10 h-16">
+                        <div className="flex items-center gap-4">
+                            <div className="bg-[#0056b3] text-white font-bold px-3 py-1 rounded text-sm">
+                                TOFAS Level 3
+                            </div>
+                            <div className="font-bold text-gray-700 hidden sm:block">د. أحمد حامد</div>
+                        </div>
+                        
+                        <div className="hidden md:flex gap-1 overflow-x-auto px-4 nav-scroll">
+                            {questionsData.map((_, idx) => (
+                                <button
+                                    key={idx}
+                                    onClick={() => setCurrentQuestionIndex(idx)}
+                                    className={`w-8 h-8 rounded flex items-center justify-center text-sm font-bold transition-all
+                                        ${currentQuestionIndex === idx ? 'ring-2 ring-[#0056b3] ring-offset-1' : ''}
+                                        ${flagged[idx] ? 'bg-orange-100 text-orange-600 border border-orange-400' : 
+                                          answers[idx] !== undefined ? 'bg-green-100 text-green-700 border border-green-200' : 'bg-gray-100 text-gray-500'}
+                                    `}
+                                >
+                                    {idx + 1}
+                                </button>
+                            ))}
+                        </div>
+
+                        <div className={`font-mono text-xl font-bold w-24 text-center ${timeLeft < 300 ? 'text-red-600 animate-pulse' : 'text-gray-700'}`}>
+                            {formatTime(timeLeft)}
+                        </div>
+                    </header>
+
+                    <main className="flex-1 flex flex-col md:flex-row overflow-hidden bg-gray-50">
+                        <div className="flex-1 overflow-y-auto p-4 md:p-8 pb-24">
+                            <div className="max-w-4xl mx-auto bg-white rounded-lg shadow-sm border p-6 min-h-[400px]">
+                                <div className="flex justify-between items-start mb-6">
+                                    <span className="text-gray-500 font-bold text-lg">سؤال {currentQuestionIndex + 1} من {questionsData.length}</span>
+                                    <button 
+                                        onClick={toggleFlag}
+                                        className={`flex items-center gap-2 px-3 py-1 rounded border transition ${flagged[currentQuestionIndex] ? 'bg-orange-50 border-orange-400 text-orange-600' : 'text-gray-400 border-gray-200 hover:bg-gray-50'}`}
+                                    >
+                                        <i className={`fa-solid fa-flag ${flagged[currentQuestionIndex] ? 'text-orange-500' : ''}`}></i>
+                                        <span className="text-sm font-bold">مراجعة لاحقاً</span>
+                                    </button>
+                                </div>
+
+                                <div className="bg-[#f4f4f4] border border-gray-300 rounded-md p-6 mb-6 font-mono text-lg text-gray-800 leading-relaxed shadow-inner" dir="ltr">
+                                    <pre className="whitespace-pre-wrap">{currentQuestion.code}</pre>
+                                </div>
+
+                                <h2 className="text-xl font-bold text-gray-800 mb-8 border-r-4 border-[#0056b3] pr-4">
+                                    {currentQuestion.question}
+                                </h2>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {currentQuestion.options.map((opt, idx) => (
+                                        <label 
+                                            key={idx}
+                                            className={`
+                                                relative flex items-center p-4 rounded-lg border-2 cursor-pointer transition-all duration-200 group
+                                                ${answers[currentQuestionIndex] === idx 
+                                                    ? 'border-[#0056b3] bg-blue-50 shadow-md' 
+                                                    : 'border-gray-200 hover:border-gray-300 bg-white'}
+                                            `}
+                                        >
+                                            <input 
+                                                type="radio" 
+                                                name={`q-${currentQuestionIndex}`} 
+                                                className="hidden" 
+                                                checked={answers[currentQuestionIndex] === idx}
+                                                onChange={() => handleAnswerSelect(idx)}
+                                            />
+                                            <div className={`
+                                                w-6 h-6 rounded-full border-2 ml-4 flex items-center justify-center
+                                                ${answers[currentQuestionIndex] === idx ? 'border-[#0056b3]' : 'border-gray-300 group-hover:border-gray-400'}
+                                            `}>
+                                                {answers[currentQuestionIndex] === idx && (
+                                                    <div className="w-3 h-3 rounded-full bg-[#0056b3]"></div>
+                                                )}
+                                            </div>
+                                            <span className="text-lg font-medium text-gray-700 font-mono" dir="ltr">{opt}</span>
+                                        </label>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    </main>
+
+                    <footer className="bg-white p-4 border-t shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] z-20 flex justify-between items-center h-20">
+                        <button 
+                            onClick={() => setCurrentQuestionIndex(prev => Math.max(0, prev - 1))}
+                            disabled={currentQuestionIndex === 0}
+                            className="px-6 py-2 border-2 border-gray-300 text-gray-600 font-bold rounded hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition"
+                        >
+                            السابق
+                        </button>
+
+                        <div className="hidden md:block w-1/3 bg-gray-200 rounded-full h-2">
+                             <div 
+                                className="bg-[#4CAF50] h-2 rounded-full transition-all duration-300"
+                                style={{width: `${(Object.keys(answers).length / questionsData.length) * 100}%`}}
+                            ></div>
+                        </div>
+
+                        {currentQuestionIndex === questionsData.length - 1 ? (
+                            <button 
+                                onClick={finishExam}
+                                className="px-8 py-2 bg-[#0056b3] text-white font-bold rounded hover:bg-blue-700 shadow-lg hover:shadow-xl transition transform hover:-translate-y-0.5"
+                            >
+                                إنهاء الامتحان
+                            </button>
+                        ) : (
+                            <button 
+                                onClick={() => setCurrentQuestionIndex(prev => Math.min(questionsData.length - 1, prev + 1))}
+                                className="px-8 py-2 bg-[#0056b3] text-white font-bold rounded hover:bg-blue-700 shadow hover:shadow-md transition"
+                            >
+                                التالي
+                            </button>
+                        )}
+                    </footer>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
